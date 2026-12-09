@@ -67,16 +67,24 @@ def infer_format(values: list, configured: str | None = None) -> str | None:
         return configured
     if not texts:
         return None
-    candidates = []
+    readable: dict[str, set[int]] = {}
     for fmt in CANDIDATE_FORMATS:
-        try:
-            for v in texts:
+        ok = set()
+        for i, v in enumerate(texts):
+            try:
                 dt.datetime.strptime(_clean(v), fmt)
-            candidates.append(fmt)
-        except ValueError:
-            continue
+                ok.add(i)
+            except ValueError:
+                pass
+        readable[fmt] = ok
+    # Values no supported format can read are row errors; they do not decide the column's format.
+    any_readable = set().union(*readable.values())
+    if not any_readable:
+        raise DateError(f"No supported date format reads the values (e.g. {texts[0]!r}). Set date_format.")
+    candidates = [f for f in CANDIDATE_FORMATS if readable[f] == any_readable]
     if not candidates:
-        raise DateError(f"No supported date format reads all values (e.g. {texts[0]!r}). Set date_format.")
+        raise DateError(f"The values mix date formats (e.g. {texts[0]!r}); no single format reads all of them.")
+    texts = [texts[i] for i in sorted(any_readable)]
     if len(candidates) == 1:
         return candidates[0]
     # Several formats read every value: acceptable only if they agree on every date.

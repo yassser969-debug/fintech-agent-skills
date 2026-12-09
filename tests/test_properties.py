@@ -76,7 +76,9 @@ def summary(out):
 @given(st.lists(order, max_size=25), bank_extra)
 def test_invariants_hold_for_arbitrary_inputs(orders, extras):
     out = run(*build(orders, extras))
-    failed = [i for i in out.result.invariants if not i["passed"]]
+    # Financial invariants only: the usable-rows gate is a data-quality threshold, and this test
+    # deliberately generates invalid rows.
+    failed = [i for i in out.result.invariants if not i["passed"] and not i["invariant"].startswith("usable_rows_")]
     assert not failed, failed
     for cur, br in out.bridge.items():
         assert br["internal_total_minor"] + sum(l["amount_minor"] for l in br["lines"]) == br["bank_total_minor"]

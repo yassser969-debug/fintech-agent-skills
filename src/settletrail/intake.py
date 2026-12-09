@@ -194,6 +194,9 @@ def _read_csv(path: Path, source: Source, sc: SourceConfig, cfg: RunConfig):
         ) from None
     if "\x00" in text:
         raise IntakeError(f"[{source.value}] {path.name} contains NUL bytes; it does not look like a CSV file.")
+    if not text.strip():
+        raise IntakeError(f"[{source.value}] {path.name} is empty.")
+    csv.field_size_limit(max(131072, cfg.max_file_mb * 1024 * 1024))
     delimiter = sc.delimiter
     if delimiter is None:
         first = text.splitlines()[0] if text else ""
@@ -206,7 +209,11 @@ def _read_csv(path: Path, source: Source, sc: SourceConfig, cfg: RunConfig):
     reader = csv.reader(io.StringIO(text), delimiter=delimiter)
     rows = []
     headers: list[str] | None = None
-    for i, cells in enumerate(reader, start=1):
+    try:
+        iterator = list(enumerate(reader, start=1))
+    except csv.Error as exc:
+        raise IntakeError(f"[{source.value}] {path.name} is not a readable CSV file: {exc}") from None
+    for i, cells in iterator:
         if headers is None:
             headers = cells
             continue
@@ -241,6 +248,8 @@ def _read_xlsx(path: Path, source: Source, sc: SourceConfig, cfg: RunConfig):
         else:
             raise ClarificationRequired(source, "sheet", f"{path.name} has several worksheets; choose one.", names)
         ws = wb[sheet]
+        if not hasattr(ws, "iter_rows"):
+            raise IntakeError(f"[{source.value}] Sheet {sheet!r} in {path.name} is a chart, not a worksheet.")
         headers = None
         rows = []
         for i, cells in enumerate(ws.iter_rows(values_only=True), start=1):
@@ -388,8 +397,11 @@ def load_source(path: Path, source: Source, cfg: RunConfig, table: money.Currenc
             date_formats[f] = dates_mod.infer_format(values, sc.date_format)
         except dates_mod.DateAmbiguity as exc:
             raise ClarificationRequired(source, f, str(exc), exc.candidates) from None
-        except dates_mod.DateError:
-            date_formats[f] = None  # individual rows will report errors
+        except dates_mod.DateError as exc:
+            raise ClarificationRequired(
+                source, f, f"{exc} Some values in this column do not fit any single date format; set date_format "
+                f"for the {source.value} source (invalid rows will then be reported individually).",
+                list(dates_mod.CANDIDATE_FORMATS)) from None
 
     # First pass: parse raw values --------------------------------------------
     parsed_rows = []
@@ -399,6 +411,11 @@ def load_source(path: Path, source: Source, cfg: RunConfig, table: money.Currenc
         def err(code, msg, fieldname=None):
             rec["_errors"].append(Issue("error", code, source.value, msg, row_no, fieldname))
 
+        extra = [c for c in cells[len(raw.headers):] if str(c).strip()]
+        if extra:
+            err("ragged_row", f"Row has {len(cells)} cells but the header has {len(raw.headers)}; the extra values "
+                f"({', '.join(repr(str(c)) for c in extra[:3])}) suggest an unquoted separator inside a value. "
+                "The row is excluded rather than guessed.")
         for f in FIELDS_BY_SOURCE[source]:
             rec[f] = _cell(cells, mapping.get(f))
         # currency
@@ -445,7 +462,10 @@ def load_source(path: Path, source: Source, cfg: RunConfig, table: money.Currenc
                 err("unknown_event_type", f"Event type {label!r} is not recognised for the {source.value} source. "
                     "Map it under event_types in the configuration.", "event_type")
             rec["event_type"] = canon
-            if rec.get("gross") is None and not any(e.field == "gross" for e in rec["_errors"]):
+            if rec.get("gross") is None and not any(e.field == "gross" for e in rec["_errors"]) and raw.sheet:
+                err("missing_amount", "Amount is missing (in XLSX files this also happens when a formula cell has no "
+                    "saved value: open and save the file in Excel, or export values).", "gross")
+            elif rec.get("gross") is None and not any(e.field == "gross" for e in rec["_errors"]):
                 err("missing_amount", "Amount is missing.", "gross")
         parsed_rows.append(rec)
 
@@ -502,7 +522,10 @@ def load_source(path: Path, source: Source, cfg: RunConfig, table: money.Currenc
                 fee_minor, net_minor, derived = _provider_fee_net(rec, gross, fee_mode, expected, sign_mode, currency, table)
             recorded_fee = rec.get("recorded_fee")
             if source is Source.INTERNAL and recorded_fee is not None:
-                fee_minor = -abs(money.to_minor(recorded_fee, currency, table))
+                # The recorded fee is a magnitude signed by event type: a cost on sales and chargebacks,
+                # a fee returned to the merchant on refunds (as providers report it).
+                mag = abs(money.to_minor(recorded_fee, currency, table))
+                fee_minor = mag if etype == "refund" else -mag
         except money.AmountError as exc:
             issues.append(Issue("error", "amount_precision", source.value, str(exc), row_no, "gross", event_id))
             loaded.excluded_rows.append(row_no)

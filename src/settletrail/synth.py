@@ -391,6 +391,8 @@ class Generator:
 def generate(out_dir: Path, profile: str = "basic", seed: int = 7, size: int | None = None) -> dict:
     if profile not in PROFILES:
         raise ValueError(f"Unknown profile {profile!r}")
+    if size is not None and size < 1:
+        raise ValueError("size must be a positive number of orders")
     g = Generator(profile, seed, size)
     getattr(g, profile)()
     b = g.book

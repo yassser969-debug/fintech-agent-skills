@@ -55,9 +55,23 @@ def _print_summary(out, written, out_dir):
     print(f"  {len(written)} files written to {out_dir}")
 
 
+def _check_out_dir(paths, out_dir):
+    from .reports import OUTPUT_NAMES
+    out = Path(out_dir)
+    if out.exists() and not out.is_dir():
+        raise ValueError(f"--out {out_dir} exists and is not a directory.")
+    for p in paths.values():
+        p = Path(p)
+        if p.name in OUTPUT_NAMES and out.exists() and p.resolve().parent == out.resolve():
+            raise ValueError(f"Input file {p} would be overwritten by the outputs; choose another --out directory.")
+
+
 def _run_and_write(paths, cfg, out_dir, args, scenario=None):
     from . import pipeline, reports
     from .intake import ClarificationRequired
+    _check_out_dir(paths, out_dir)
+    if Path(out_dir).is_dir():
+        reports.clear_outputs(Path(out_dir))
     try:
         out = pipeline.run(paths, cfg)
         if scenario is not None:
@@ -70,7 +84,11 @@ def _run_and_write(paths, cfg, out_dir, args, scenario=None):
         if exc.options:
             print("  options: " + "; ".join(exc.options), file=sys.stderr)
         return EXIT_CLARIFY
-    written = reports.write_all(out, Path(out_dir), xlsx=not args.no_xlsx, html=not args.no_html)
+    try:
+        written = reports.write_all(out, Path(out_dir), xlsx=not args.no_xlsx, html=not args.no_html)
+    except BaseException:
+        reports.clear_outputs(Path(out_dir))  # never leave a partial set of outputs
+        raise
     if not args.quiet:
         _print_summary(out, written, out_dir)
     return EXIT_OK if out.result.valid else EXIT_INVALID
@@ -132,8 +150,17 @@ def cmd_validate(args):
     return code
 
 
+class _Parser(argparse.ArgumentParser):
+    """Usage errors exit with 1; exit code 2 is reserved for failed invariants."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"{self.prog}: error: {message}", file=sys.stderr)
+        raise SystemExit(EXIT_ERROR)
+
+
 def build_parser():
-    ap = argparse.ArgumentParser(prog="settletrail",
+    ap = _Parser(prog="settletrail",
                                  description="Explainable, local-first payment settlement reconciliation. "
                                              "Read-only: never initiates payments, postings or transfers.")
     ap.add_argument("--version", action="version", version=f"settletrail {__version__}")
@@ -180,9 +207,21 @@ def build_parser():
 def main(argv=None) -> int:
     from .config import ConfigError
     from .intake import IntakeError
+    from .engine import InvariantViolation
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):  # pragma: no cover - non-standard streams
+            pass
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, IntakeError, FileNotFoundError, ValueError) as exc:
+    except InvariantViolation as exc:
+        print(f"error: internal consistency check failed, no outputs written: {exc}", file=sys.stderr)
+        return EXIT_INVALID
+    except (ConfigError, IntakeError, ValueError, OSError, ArithmeticError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except Exception as exc:  # last resort: no tracebacks for data problems
+        print(f"error: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_ERROR

@@ -47,6 +47,7 @@ class RunConfig:
     match_window_days: int = 3               # date window for amount/currency/date candidates
     rounding_tolerance_minor: int = 0        # differences up to this are labelled rounding (never auto-matched)
     max_file_mb: int = 50
+    max_error_row_share: float = 0.2
     max_rows: int = 500_000
     max_candidates: int = 20                 # cap on alternatives kept per ambiguous item
     bank_include_patterns: list[str] = field(default_factory=list)  # keep only bank lines whose text contains one
@@ -72,7 +73,7 @@ class RunConfig:
 
 _RUN_KEYS = {
     "as_of", "settlement_lag_days", "payout_lag_days", "match_window_days",
-    "rounding_tolerance_minor", "max_file_mb", "max_rows", "max_candidates", "bank_include_patterns",
+    "rounding_tolerance_minor", "max_file_mb", "max_error_row_share", "max_rows", "max_candidates", "bank_include_patterns",
 }
 _SOURCE_KEYS = set(SourceConfig.__dataclass_fields__)
 _REVIEW_KEYS = set(ReviewConfig.__dataclass_fields__)
@@ -110,6 +111,10 @@ def apply_config(cfg: RunConfig, data: dict) -> RunConfig:
             if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
                 raise ConfigError("bank_include_patterns must be a list of non-empty strings")
             cfg.bank_include_patterns = list(value)
+        elif key == "max_error_row_share":
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+                raise ConfigError("max_error_row_share must be a number from 0 to 1, e.g. 0.2")
+            cfg.max_error_row_share = float(value)
         else:
             setattr(cfg, key, _nonneg_int(key, value))
     cfg.currencies = {str(k).upper(): v for k, v in data.get("currencies", {}).items()}

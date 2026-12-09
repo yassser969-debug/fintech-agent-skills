@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 # Minor-unit exponents from ISO 4217 List One (maintained by SIX Financial
 # Information AG). This is a curated subset; add others through configuration
@@ -186,7 +186,11 @@ def parse_amount(text, convention: str | None = None) -> Decimal:
 def to_minor(value: Decimal, currency: str, table: CurrencyTable) -> int:
     """Convert a Decimal amount to integer minor units without rounding."""
     exp = table.exponent(currency)
-    scaled = value.scaleb(exp)
+    if not value.is_finite() or value.adjusted() >= 15:
+        raise AmountError(f"Amount {value} is outside the supported range (below 10^15).")
+    with localcontext() as ctx:
+        ctx.prec = 60
+        scaled = value.scaleb(exp)
     if scaled != scaled.to_integral_value():
         raise AmountError(
             f"Amount {value} has more decimal places than {currency} allows ({exp}); "

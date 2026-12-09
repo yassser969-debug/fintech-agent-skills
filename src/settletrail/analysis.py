@@ -10,6 +10,7 @@ from .model import Source
 # Bridge line order and labels (internal records -> provider -> payouts -> bank).
 CATEGORY_LABELS = {
     "duplicate_record": "Duplicate records excluded",
+    "possible_duplicate": "Probable double bookings excluded (different record IDs)",
     "conflicting_records": "Conflicting records (same reference, different values)",
     "settlement_timing": "Internal sales not yet settled (timing)",
     "missing_provider_record": "Internal records with no provider record",
@@ -18,6 +19,8 @@ CATEGORY_LABELS = {
     "rounding_difference": "Rounding differences",
     "currency_mismatch": "Currency mismatches (not converted)",
     "candidate_match": "Matched on amount and date only (review)",
+    "group_match": "Matched as a group on one reference (review)",
+    "reference_conflict": "Order reference matches but transaction references differ",
     "ambiguous_match": "Ambiguous records (several candidates)",
     "missing_internal_record": "Provider sales with no internal record",
     "refund_missing_internal": "Provider refunds missing from internal records",
@@ -36,6 +39,7 @@ CATEGORY_LABELS = {
     "batch_payout_difference": "Payout differs from settlement group net",
     "payout_without_settlement_detail": "Payouts without settlement detail",
     "failed_payout": "Failed payouts (funds returned to provider balance)",
+    "payout_failure_difference": "Payout failures that do not agree with the payout",
     "payout_in_transit": "Payouts in transit",
     "payout_not_received": "Payouts not found in the bank statement",
     "partial_payout_receipt": "Payouts partly received",

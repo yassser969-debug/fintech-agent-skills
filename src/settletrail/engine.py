@@ -131,9 +131,30 @@ class InvariantViolation(RuntimeError):
 MIN_PAYOUT_REF_LEN = 3
 
 
+def _refs_conflict(a: Event, b: Event) -> bool:
+    """True if both records carry a transaction or order reference and the references differ."""
+    return any(x and y and x != y for x, y in ((a.transaction_ref, b.transaction_ref), (a.order_ref, b.order_ref)))
+
+
 def _tokens(text: str | None) -> set[str]:
     """Whole tokens of a bank text. A payout reference must equal a token exactly (no substring match)."""
     return {t.lower() for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9_\-]*", text or "")}
+
+
+_SINGLE_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]*")
+
+
+def _ref_in_text(ref: str, tokens: set[str], text: str) -> bool:
+    """True if a payout reference occurs in a bank text as a whole token or whole phrase.
+
+    References made of one token (PO-123) must equal a token of the text. References containing
+    other characters (PO/2026/7, "PO 77") must occur with no letter, digit, '_' or '-' directly
+    before or after them.
+    """
+    r = ref.lower()
+    if _SINGLE_TOKEN.fullmatch(ref):
+        return r in tokens
+    return re.search(r"(?<![a-z0-9_\-])" + re.escape(r) + r"(?![a-z0-9_\-])", text) is not None
 
 
 class Reconciler:
@@ -165,6 +186,8 @@ class Reconciler:
         self.links: list[tuple[str, str, str]] = []
         self.batches: list[Batch] = []
         self.consumed: dict[str, str] = {}          # event_id -> match/exception id that owns it
+        self.payout_expected: dict[str, int] = {}   # payout id -> amount still expected in the bank (partial failures)
+        self.conflicted_payouts: set[str] = set()
         self._counters = defaultdict(int)
 
     # -- helpers ---------------------------------------------------------------
@@ -177,6 +200,10 @@ class Reconciler:
             if i in self.consumed:
                 raise InvariantViolation(f"Event {i} consumed by both {self.consumed[i]} and {owner}")
             self.consumed[i] = owner
+
+    def _expected(self, p: Event) -> int:
+        """Amount of a payout expected to arrive in the bank (positive)."""
+        return self.payout_expected.get(p.event_id, -p.gross_minor)
 
     def _fmt(self, e: Event) -> str:
         ref = e.transaction_ref or e.order_ref or e.payout_ref or e.source_record_id or "no reference"
@@ -206,7 +233,7 @@ class Reconciler:
             lt = sum(self.events[i].gross_minor for i in left)
             rt = sum(self.events[i].gross_minor for i in right)
         else:
-            lt = sum(-self.events[i].gross_minor for i in left)  # payout amounts are negative balance movements
+            lt = sum(self._expected(self.events[i]) for i in left)  # payout amounts are negative balance movements
             rt = sum(self.events[i].gross_minor for i in right)
         m = Match(self._next("MAT"), layer, rule, kind, status, currency, sorted(left), sorted(right), lt, rt)
         self.matches.append(m)
@@ -259,7 +286,8 @@ class Reconciler:
                     dropped.add(dup.event_id)
             else:
                 for g in grp:
-                    amount = self._bridge_amount_excluded(g)
+                    # Payout-layer rows have no bridge effect of their own; their group is reported by the batch layer.
+                    amount = 0 if g.event_type in PAYOUT_LAYER_TYPES else self._bridge_amount_excluded(g)
                     self._exception(
                         "conflicting_records", AMBIGUOUS, g.currency, amount, [g.event_id], "DQ-CONFLICT",
                         f"{self._fmt(g)} shares {label} {key[-1]} with "
@@ -270,6 +298,32 @@ class Reconciler:
                         [f"Authoritative {source.value} record for {label} {key[-1]}"],
                     )
                     no_match.add(g.event_id)
+        if source is Source.INTERNAL:
+            # Rows with different record IDs but the same type, transaction reference, amount, currency, fee
+            # and date are probably one sale booked twice. Distinct IDs make this supported, not confirmed.
+            tgroups: dict[tuple, list[Event]] = defaultdict(list)
+            for e in events:
+                if (e.source_record_id and e.event_type in MATCHABLE_TYPES and e.transaction_ref
+                        and e.event_id not in dropped and e.event_id not in no_match):
+                    tgroups[(e.event_type, e.transaction_ref, e.gross_minor, e.currency, e.fee_minor, e.date)].append(e)
+            for key, grp in sorted(tgroups.items(), key=lambda kv: kv[1][0].event_id):
+                if len(grp) < 2:
+                    continue
+                first = grp[0]
+                for dup in grp[1:]:
+                    amount = self._bridge_amount_excluded(dup)
+                    self._exception(
+                        "possible_duplicate", SUPPORTED, dup.currency, amount, [dup.event_id], "DQ-DUP",
+                        f"{self._fmt(dup)} has a different record ID from {first.event_id} but the same transaction "
+                        f"reference {key[1]}, type, amount, currency, fee and date. It is treated as a probable double "
+                        "booking and excluded from matching.",
+                        f"Excluded record contributes {amount} to the bridge.",
+                        f"Confirm whether {first.event_id} and {dup.event_id} are one sale booked twice; if they are two "
+                        "genuine sales, the provider should show two transactions.",
+                        [f"Internal ledger detail for both records with transaction reference {key[1]}"],
+                    )
+                    self.links.append((dup.event_id, first.event_id, "possible_duplicate_of"))
+                    dropped.add(dup.event_id)
         kept = [e for e in events if e.event_id not in dropped]
         return kept, no_match
 
@@ -356,6 +410,34 @@ class Reconciler:
                 cur = currencies.pop()
                 it = sum(self.events[x].gross_minor for x in i_ids)
                 pt = sum(self.events[x].gross_minor for x in p_ids)
+                txn_conflict = rule == "R4" and any(
+                    self.events[a].transaction_ref and self.events[b].transaction_ref
+                    and self.events[a].transaction_ref != self.events[b].transaction_ref
+                    for a in i_ids for b in p_ids)
+                if txn_conflict:
+                    for x in i_ids:
+                        open_i.pop(x)
+                    for x in p_ids:
+                        open_p.pop(x)
+                    if it == pt:
+                        m = self._match("transaction", rule, "one_to_one" if len(i_ids) == len(p_ids) == 1 else "group",
+                                        SUPPORTED, cur, i_ids, p_ids)
+                        note = f"Matched as supported (not confirmed): {m.match_id}; bridge effect 0."
+                        amt = 0
+                    else:
+                        for a in i_ids:
+                            for b in p_ids:
+                                self.links.append((a, b, "linked:R4"))
+                        amt = pt - it
+                        note = f"provider {pt} - internal {it} = {amt} (minor units)"
+                    self._exception(
+                        "reference_conflict", AMBIGUOUS, cur, amt, i_ids + p_ids, "R4",
+                        f"Records share order reference {key[1]} but carry different transaction references "
+                        f"({', '.join(sorted({self.events[x].transaction_ref or '-' for x in i_ids + p_ids}))}).",
+                        note, "Confirm which transaction belongs to this order.",
+                        [f"Provider transaction detail for order {key[1]}"],
+                        consume=it != pt)
+                    continue
                 if len(i_ids) == 1 and len(p_ids) == 1:
                     if it == pt:
                         self._match("transaction", rule, "one_to_one", CONFIRMED, cur, i_ids, p_ids)
@@ -373,7 +455,23 @@ class Reconciler:
                             open_p.pop(x)
                     else:
                         diff_exception(i_ids, p_ids, cur, r, kind)
-                # many-to-many on one reference: left open; the ambiguity stage will report it.
+                else:
+                    # Many-to-many on one reference: the reference ties the groups together, but not the pairs.
+                    if it == pt:
+                        m = self._match("transaction", rule, "many_to_many", SUPPORTED, cur, i_ids, p_ids)
+                        for x in i_ids:
+                            open_i.pop(x)
+                        for x in p_ids:
+                            open_p.pop(x)
+                        self._exception(
+                            "group_match", SUPPORTED, cur, 0, i_ids + p_ids, rule,
+                            f"{len(i_ids)} internal and {len(p_ids)} provider records share reference {key[1]} and their "
+                            f"totals agree ({it} minor units), but the individual records cannot be paired.",
+                            f"Matched as a group (supported): {m.match_id}; bridge effect 0.",
+                            "Confirm the line-level breakdown if it matters for the books.",
+                            [f"Line-level capture detail for {key[1]}"], consume=False)
+                    else:
+                        diff_exception(i_ids, p_ids, cur, rule, "many_to_many")
 
         # R5: amount / currency / type / date candidates (bounded by bucket)
         self._candidate_stage(
@@ -441,6 +539,8 @@ class Reconciler:
                 d1, d2 = date_of(e), r.date
                 if d1 is None or d2 is None:
                     continue
+                if layer == "transaction" and _refs_conflict(e, r):
+                    continue
                 if layer == "transaction":
                     ok = abs((d2 - d1).days) <= window
                 else:
@@ -497,7 +597,12 @@ class Reconciler:
                     e = self.events[n]
                     # internal records leave the bridge; provider/bank records enter it; a payout's
                     # gross is negative, so an unmatched payout leaves the bank expectation.
-                    amt = -e.gross_minor if e.source is Source.INTERNAL else e.gross_minor
+                    if e.source is Source.INTERNAL:
+                        amt = -e.gross_minor
+                    elif e.source is Source.PROVIDER and e.event_type == "payout":
+                        amt = -self._expected(e)
+                    else:
+                        amt = e.gross_minor
                     self._exception(
                         "ambiguous_match", AMBIGUOUS, e.currency, amt, [n], "R10",
                         f"{self._fmt(e)} has several equally plausible counterparts on amount, currency and date "
@@ -528,10 +633,10 @@ class Reconciler:
             recorded, charged = sum(ifees), sum(pfees)
             handled |= set(m.right_ids)
             if recorded:
-                self.contributions.append(Contribution(m.currency, "fees_as_recorded", CONFIRMED, recorded, sorted(m.right_ids)))
+                self.contributions.append(Contribution(m.currency, "fees_as_recorded", m.status, recorded, sorted(m.right_ids)))
             if charged != recorded:
                 self._exception(
-                    "fee_difference", CONFIRMED, m.currency, charged - recorded, m.left_ids + m.right_ids, "FEE",
+                    "fee_difference", m.status, m.currency, charged - recorded, m.left_ids + m.right_ids, "FEE",
                     f"The provider charged {charged} minor units in fees on {', '.join(m.right_ids)}, "
                     f"against {recorded} recorded internally.",
                     f"provider fee {charged} - recorded fee {recorded} = {charged - recorded}",
@@ -674,6 +779,20 @@ class Reconciler:
                 self.links.append((b.key, p.event_id, "paid_out_by"))
             if not ps:
                 b.status = "not_paid_out"
+                conflicted = sorted(
+                    c for c in self.conflicted_payouts
+                    if self.events[c].currency == cur and (
+                        (gk[1] == "batch" and self.events[c].batch_ref == gk[2])
+                        or (gk[1] == "payout" and self.events[c].payout_ref == gk[2])
+                        or (self.events[c].payout_ref and any(e.payout_ref == self.events[c].payout_ref for e in evs))))
+                if conflicted:
+                    self._exception("settled_not_paid_out", AMBIGUOUS, cur, -net, b.event_ids, "R2",
+                                    f"Settlement group {b.key} (net {net} minor units) is referenced by conflicting payout "
+                                    f"rows {', '.join(conflicted)}; no payout is assumed until the conflict is resolved.",
+                                    f"Group net removed from the payout bridge: {-net}.",
+                                    "Determine which payout row is authoritative.",
+                                    [f"Provider payout record for {b.key}"], consume=False)
+                    continue
                 self._exception("settled_not_paid_out", SUPPORTED, cur, -net, b.event_ids, "R2",
                                 f"Settlement group {b.key} has net {net} minor units but no payout record in the provider file.",
                                 f"Group net removed from the payout bridge: {-net}.",
@@ -701,18 +820,37 @@ class Reconciler:
                             "Obtain the itemised settlement report for this payout.",
                             [f"Itemised settlement report for payout {p.payout_ref or p.event_id}"], consume=False)
         for p in sorted(payouts, key=lambda x: x.event_id):
-            fails = failed_refs.get(p.payout_ref or "", [])
-            if fails:
-                amt = -p.gross_minor
-                self._exception("failed_payout", CONFIRMED, p.currency, -amt, [p.event_id] + [f.event_id for f in fails], "R9",
-                                f"Payout {self._fmt(p)} failed; the provider returned {sum(f.gross_minor for f in fails)} minor units to the balance.",
-                                f"Failed payout removed from the bank expectation: {-amt}.",
+            fails = [f for f in failed_refs.get(p.payout_ref or "", []) if f.currency == p.currency]
+            if not fails:
+                expected_in_bank.append(p)
+                continue
+            paid = -p.gross_minor
+            returned = sum(f.gross_minor for f in fails)
+            fids = [f.event_id for f in fails]
+            for f in fails:
+                self.links.append((f.event_id, p.event_id, "failure_of"))
+            if returned == paid:
+                self._exception("failed_payout", CONFIRMED, p.currency, -paid, [p.event_id] + fids, "R9",
+                                f"Payout {self._fmt(p)} failed; the provider returned {returned} minor units to the balance.",
+                                f"Failed payout removed from the bank expectation: {-paid}.",
                                 "Check the bank details on file with the provider and when the funds will be paid out again.",
                                 ["Provider payout failure reason", "Retried payout reference"])
-                for f in fails:
-                    self.links.append((f.event_id, p.event_id, "failure_of"))
-            else:
+            elif 0 < returned < paid:
+                self._exception("failed_payout", CONFIRMED, p.currency, -returned, fids, "R9",
+                                f"Payout {self._fmt(p)} partly failed: {returned} of {paid} minor units were returned to the "
+                                f"provider balance; {paid - returned} minor units are still expected in the bank.",
+                                f"Returned amount removed from the bank expectation: {-returned}.",
+                                "Ask the provider why part of the payout was returned and when it will be paid out again.",
+                                ["Provider payout failure reason", "Retried payout reference"])
+                self.payout_expected[p.event_id] = paid - returned
                 expected_in_bank.append(p)
+            else:
+                self._exception("payout_failure_difference", INSUFFICIENT, p.currency, -paid, [p.event_id] + fids, "R9",
+                                f"Payout {self._fmt(p)} of {paid} minor units has failure rows returning {returned} minor units, "
+                                "which is more than was paid out (or not positive).",
+                                f"Payout removed from the bank expectation: {-paid}.",
+                                "Ask the provider to explain the payout failure amounts.",
+                                ["Provider payout failure detail"])
         for f in failures:
             if f.event_id not in self.consumed:
                 if f.event_id:
@@ -728,14 +866,14 @@ class Reconciler:
         open_p = {p.event_id: p for p in payouts}
         open_b = {b.event_id: b for b in bank}
         tok = {b.event_id: _tokens(b.description) | _tokens(b.source_record_id) for b in bank}
+        txt = {b.event_id: f"{b.description or ''} {b.source_record_id or ''}".lower() for b in bank}
         refs_in_bank: dict[str, list[str]] = defaultdict(list)   # bank id -> payout ids referenced
         bank_for_payout: dict[str, list[str]] = defaultdict(list)
         for p in payouts:
             if not p.payout_ref or len(p.payout_ref) < MIN_PAYOUT_REF_LEN:
                 continue
-            r = p.payout_ref.lower()
             for b in bank:
-                if r in tok[b.event_id]:
+                if _ref_in_text(p.payout_ref, tok[b.event_id], txt[b.event_id]):
                     refs_in_bank[b.event_id].append(p.event_id)
                     bank_for_payout[p.event_id].append(b.event_id)
         handled_bank = set()
@@ -762,7 +900,8 @@ class Reconciler:
             if len(curs) > 1:
                 for x in P + B:
                     e = self.events[x]
-                    self._exception("currency_mismatch", INSUFFICIENT, e.currency, e.gross_minor,
+                    self._exception("currency_mismatch", INSUFFICIENT, e.currency,
+                                    -self._expected(e) if e.event_type == "payout" else e.gross_minor,
                                     [x], "R3", f"Payout reference links {', '.join(P + B)} across currencies {sorted(curs)}; not converted.",
                                     "Each side kept in its own currency bridge.",
                                     "Obtain the conversion rate and date applied by the bank or provider.",
@@ -774,7 +913,7 @@ class Reconciler:
                 continue  # many-to-many by reference: left for the ambiguity stage
             kind = "one_to_one" if len(P) == len(B) == 1 else ("one_to_many" if len(P) == 1 else "many_to_one")
             rule = {"one_to_one": "R3", "one_to_many": "R6", "many_to_one": "R7"}[kind]
-            pt = sum(-self.events[x].gross_minor for x in P)
+            pt = sum(self._expected(self.events[x]) for x in P)
             bt = sum(self.events[x].gross_minor for x in B)
             for x in P:
                 open_p.pop(x, None)
@@ -804,13 +943,13 @@ class Reconciler:
             sorted(open_p.values(), key=lambda e: e.event_id),
             sorted([b for b in open_b.values() if b.gross_minor > 0], key=lambda e: e.event_id),
             layer="payout", key=None, window=self.cfg.match_window_days,
-            left_amount=lambda p: -p.gross_minor, date_of=lambda p: p.settlement_date or p.date,
+            left_amount=self._expected, date_of=lambda p: p.settlement_date or p.date,
         )
         lag_start = self.as_of - dt.timedelta(days=self.cfg.payout_lag_days)
         for p in sorted(open_p.values(), key=lambda e: e.event_id):
             if p.event_id in self.consumed:
                 continue
-            amt = p.gross_minor  # negative: expected cash not in bank
+            amt = -self._expected(p)  # negative: expected cash not in bank
             pdate = p.settlement_date or p.date
             if pdate and pdate > lag_start:
                 self._exception("payout_in_transit", SUPPORTED, p.currency, amt, [p.event_id], "TIMING",
@@ -843,7 +982,8 @@ class Reconciler:
         self._transaction_layer([e for e in internal if e.event_id not in i_nm and e.event_id not in self.consumed],
                                 [e for e in provider if e.event_id not in p_nm])
         self._fees_and_other(provider)
-        expected = self._batch_layer(provider)
+        self.conflicted_payouts = {e.event_id for e in provider if e.event_id in p_nm and e.event_type in PAYOUT_LAYER_TYPES}
+        expected = self._batch_layer([e for e in provider if e.event_id not in self.conflicted_payouts])
         self._payout_layer(expected, [b for b in bank if b.event_id not in b_nm])
         totals = self._totals()
         invariants = self._check_invariants(totals)

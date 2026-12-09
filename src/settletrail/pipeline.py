@@ -43,6 +43,16 @@ def run(paths: dict[Source, Path], cfg: RunConfig, *, exclude: set[str] | None =
     table = money.CurrencyTable.default(cfg.currencies)
     before = {s: intake.file_sha256(Path(p)) for s, p in paths.items()}
     loaded = {s: intake.load_source(Path(p), s, cfg, table) for s, p in paths.items()}
+    for s, l in loaded.items():
+        if l.rows_read == 0:
+            l.issues.append(intake.Issue("warning", "no_data_rows", s.value,
+                                         f"{Path(paths[s]).name} has a header but no data rows; check that this is expected "
+                                         "for the period.", None, None))
+        if not l.events and l.excluded_rows:
+            first = next((i.message for i in l.issues if i.severity == "error"), "")
+            raise intake.IntakeError(
+                f"[{s.value}] all {len(l.excluded_rows)} rows of {Path(paths[s]).name} were excluded "
+                f"(first error: {first}). Check the configuration (date_format, columns, sign conventions).")
     events = {s: list(l.events) for s, l in loaded.items()}
     for s, extra_paths in (extra or {}).items():
         for i, p in enumerate(extra_paths, start=1):
@@ -68,6 +78,13 @@ def run(paths: dict[Source, Path], cfg: RunConfig, *, exclude: set[str] | None =
     dq_ids = {i.event_id for i in issues if i.severity in ("error",) or i.code == "non_settling_event"}
     result.invariants.append({"invariant": "validation_failures_reported", "passed": len(dq_ids) == excluded,
                               "detail": f"{excluded} excluded rows, {dq_errors} error issues covering {len(dq_ids)} rows"})
+    for s, l in loaded.items():
+        errored = len({i.event_id for i in l.issues if i.severity == "error"})
+        share = errored / l.rows_read if l.rows_read else 0.0
+        result.invariants.append({
+            "invariant": f"usable_rows_{s.value}", "passed": share <= cfg.max_error_row_share,
+            "detail": f"{errored} of {l.rows_read} {s.value} rows rejected as invalid ({share:.1%}; limit "
+                      f"{cfg.max_error_row_share:.0%}, setting max_error_row_share)"})
     out.manifest = build_manifest(out, paths)
     return out
 
@@ -169,6 +186,9 @@ def load_scenario(path: Path) -> dict:
         raise ConfigError(f"Unknown scenario keys: {sorted(bad)}; allowed: {sorted(allowed)}")
     if "name" not in data:
         raise ConfigError("A scenario needs a name.")
+    excl = data.get("exclude_records", [])
+    if not isinstance(excl, list) or not all(isinstance(x, str) for x in excl):
+        raise ConfigError("exclude_records must be a list of record IDs, e.g. [\"INT-000004\"].")
     base = Path(path).parent
     extra = {}
     for src, files in data.get("extra_files", {}).items():

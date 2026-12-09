@@ -14,12 +14,27 @@ from ..model import Source
 
 _DANGEROUS = ("=", "+", "-", "@", "\t", "\r")
 _NUMERIC = re.compile(r"^[+-]?\d+(\.\d+)?$")
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+OUTPUT_NAMES = ("summary.json", "bridge.csv", "exceptions.json", "exceptions.csv", "matches.csv", "events.csv",
+                "unmatched_records.csv", "review_queue.csv", "evidence_gaps.json", "data_quality.json",
+                "data_quality.csv", "evidence_graph.json", "workpaper.xlsx", "report.html", "manifest.json",
+                "clarification.json")
+
+
+def clear_outputs(out_dir: Path) -> None:
+    """Remove SettleTrail output files left by an earlier run, so a folder never mixes two runs."""
+    for name in OUTPUT_NAMES:
+        f = Path(out_dir) / name
+        if f.is_file():
+            f.unlink()
 
 
 def safe_text(value):
     """Neutralise spreadsheet formula injection in untrusted text (OWASP CSV-injection guidance)."""
-    if isinstance(value, str) and value.startswith(_DANGEROUS) and not _NUMERIC.match(value):
-        return "'" + value
+    if isinstance(value, str):
+        value = _CONTROL.sub("\ufffd", value)
+        if value.startswith(_DANGEROUS) and not _NUMERIC.match(value):
+            return "'" + value
     return value
 
 
