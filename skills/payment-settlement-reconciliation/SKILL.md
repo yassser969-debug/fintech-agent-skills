@@ -43,22 +43,25 @@ Ask what period and which currency/currencies are in scope, and which three file
 source is missing, say what cannot be reconciled without it; do not invent it.
 
 ### 2. Locate the engine
-Run the wrapper; it finds an installed `settletrail` package or this repository's `src/` folder:
+Run the wrapper by its **absolute path** inside this skill's directory (written `SKILL_DIR` below), so
+the command works from the user's working directory. It finds an installed `settletrail` package or
+this repository's `src/` folder:
 
 ```bash
-python scripts/settletrail_run.py --version
+python SKILL_DIR/scripts/settletrail_run.py --version
 ```
 
 If it reports that the engine is missing, show the user the install command it prints and stop.
 
 ### 3. Validate inputs first
 ```bash
-python scripts/settletrail_run.py validate --internal SALES --provider PSP --bank BANK [--config settletrail.toml]
+python SKILL_DIR/scripts/settletrail_run.py validate --internal SALES --provider PSP --bank BANK [--config settletrail.toml]
 ```
 Summarise rows read, rows excluded, and data-quality errors/warnings **before** reconciling.
 
 ### 4. Resolve material ambiguities (exit code 3)
-If the engine exits with code 3 it wrote `clarification.json` and stopped on purpose (for example
+If the engine exits with code 3 it stopped on purpose: `reconcile` and `scenario` write the question to
+`OUTPUT_DIR/clarification.json`; `validate` prints it in its JSON output (for example
 `01/03/2026` could be 1 March or 3 January; `1,234` could be 1.234 or 1234; a workbook has several
 sheets). Ask the user the question with the listed options, then write their answer into a config
 file (template: `assets/settletrail.toml`). Never pick an option yourself. Details:
@@ -66,7 +69,7 @@ file (template: `assets/settletrail.toml`). Never pick an option yourself. Detai
 
 ### 5. Reconcile
 ```bash
-python scripts/settletrail_run.py reconcile --internal SALES --provider PSP --bank BANK \
+python SKILL_DIR/scripts/settletrail_run.py reconcile --internal SALES --provider PSP --bank BANK \
   --config settletrail.toml --out OUTPUT_DIR
 ```
 
@@ -97,7 +100,7 @@ Point the user to `workpaper.xlsx` (10 sheets) and `report.html`. For "what if" 
 (exclude a suspected duplicate, longer settlement lag, include a late file) create a scenario file
 from `assets/scenario-template.toml` and run:
 ```bash
-python scripts/settletrail_run.py scenario ... --scenario scenario.toml --out SCENARIO_DIR
+python SKILL_DIR/scripts/settletrail_run.py scenario ... --scenario scenario.toml --out SCENARIO_DIR
 ```
 Present the comparison as HYPOTHETICAL. Output files are described in
 [references/outputs.md](references/outputs.md).
@@ -111,7 +114,7 @@ Present the comparison as HYPOTHETICAL. Output files are described in
 | 3 | Clarification required | Ask the user; record the answer in config; rerun |
 
 ## Trying it without user data
-`python scripts/settletrail_run.py demo --out settletrail-demo` generates fictitious SAR data and
+`python SKILL_DIR/scripts/settletrail_run.py demo --out settletrail-demo` generates fictitious SAR data and
 reconciles it. Input templates are in `assets/`.
 
 ## Troubleshooting

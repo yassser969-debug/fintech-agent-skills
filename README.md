@@ -74,7 +74,7 @@ Excel. Expected summary:
 
 ```
 SAR: internal 69,232.43 SAR -> bank 60,461.89 SAR; net difference -8,770.54 SAR;
-     confirmed -4,082.83 SAR; not confirmed -4,687.71 SAR; unresolved exposure 5,767.71 SAR
+     confirmed -4,062.41 SAR; not confirmed -4,708.13 SAR; unresolved exposure 5,767.71 SAR
 ```
 
 ![HTML report generated from the demo data](docs/assets/report-screenshot.jpg)
@@ -145,7 +145,7 @@ itself makes no network calls.
 
 On synthetic datasets with independently recorded ground truth (`benchmarks/run_benchmarks.py`, Apple
 M3, 8 GB): zero false confirmed matches in every profile, all injected scenarios detected with the
-expected evidence status; 50,000 orders reconciled in about 7 seconds. Full results:
+expected evidence status; 50,000 orders reconciled in about 10 seconds. Full results:
 [benchmarks/results/results.md](benchmarks/results/results.md). Synthetic results are not evidence of
 accuracy on real data.
 

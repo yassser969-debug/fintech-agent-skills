@@ -49,8 +49,8 @@ Each step can make the bank amount differ from the sales amount.
 | **Bank total** | | **60,461.89** |
 
 Check it yourself: add the lines to 69,232.43 and you get 60,461.89. The net difference is
--8,770.54. Of that, -4,082.83 is explained by confirmed evidence (duplicates, refunds, chargebacks,
-fees) and -4,687.71 is not confirmed. The **gross** unresolved exposure is 5,767.71: the absolute
+-8,770.54. Of that, -4,062.41 is explained by confirmed evidence (duplicates, refunds, chargebacks,
+fees) and -4,708.13 is not confirmed. The **gross** unresolved exposure is 5,767.71: the absolute
 values of the non-confirmed items, because +412.00 and -1,075.44 should not cancel in a risk view.
 
 The top of the review queue is the SAR 1,075.44 sale with no provider record: score 17 = impact 3 x 3

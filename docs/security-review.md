@@ -35,6 +35,32 @@ An audit only covers published advisories at the time it runs.
 | Unsafe output location | Outputs go only to the directory the user passes | review |
 | Secrets in the repository | Repository scanned for tokens, keys, personal paths and e-mail addresses before publishing | manual scan |
 
+## Independent pre-release review
+Two independent review passes (financial methodology; software and security) were run with
+reproductions on synthetic data before release. Findings and their resolution:
+
+| Finding | Severity | Resolution |
+|---|---|---|
+| Conflicting payout rows crashed the run (and would have double counted) | major | Fixed; payout-layer conflicts have no bridge effect |
+| Partial payout failure booked as a full failure | major | Fixed; only the returned amount is removed |
+| Double booking with distinct record IDs reported as partial settlement | major | Fixed; `possible_duplicate` (supported) |
+| Fee returned on a refund produced mis-signed fee lines | major | Fixed; recorded fee signed by event type |
+| Confirmed fee difference on an amount-only match | major | Fixed; fee lines take the match status |
+| Matches despite contradicting references (R5, R4) | major | Fixed; excluded from R5, `reference_conflict` for R4 |
+| Many-to-many on one reference reported as missing records | major | Fixed; group totals compared (`group_match`) |
+| Payout references with `/`, `.` or spaces never matched | minor | Fixed; whole-phrase matching |
+| Rows with extra cells silently misread | major | Fixed; `ragged_row` error |
+| Source with every row excluded reported VALID | major | Fixed; error, plus INVALID above `max_error_row_share` |
+| Stale outputs left after a failed or stopped run | major | Fixed; earlier outputs removed at the start and on failure |
+| Tracebacks on hostile inputs (huge cells, control characters, chartsheets, bad `--out`) | major | Fixed; clean `error:` messages |
+| Usage errors exited with code 2 (reserved for INVALID) | major | Fixed; exit 1 |
+| SKILL used a relative script path | major | Fixed; absolute `SKILL_DIR` path |
+| Non-UTF-8 console crashed `validate` on Arabic text | major | Fixed; UTF-8 output streams |
+| Silent rounding of amounts beyond Decimal precision | minor | Fixed; range limit and exact scaling |
+| Smaller documentation mismatches and input validation gaps | minor | Fixed |
+
+Each finding has a regression test in `tests/test_review_regressions.py`.
+
 ## Residual risks
 - Host AI agents may send conversation content to their providers; this depends on the agent's
   configuration, not on SettleTrail.

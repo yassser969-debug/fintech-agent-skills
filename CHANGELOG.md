@@ -18,5 +18,7 @@ First public release.
 - Seeded synthetic data generator with ground truth (basic, advanced, precision, arabic,
   adversarial, large) and benchmark script.
 - Agent Skill `payment-settlement-reconciliation` (agentskills.io format).
+- Independent pre-release review: 17 findings fixed before release, each with a regression test
+  (see `docs/security-review.md`).
 
 Methodology 1.0, rule set 2026.12-r1, event schema 1.

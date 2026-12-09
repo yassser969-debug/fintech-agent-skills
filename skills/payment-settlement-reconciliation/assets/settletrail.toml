@@ -9,6 +9,7 @@ match_window_days = 3            # date window for amount-based candidates (neve
 rounding_tolerance_minor = 0     # 0 = no tolerance; differences are never rounded away
 max_file_mb = 50
 max_rows = 500000
+max_error_row_share = 0.2   # run is INVALID if a larger share of a source's rows is rejected
 max_candidates = 20
 # bank_include_patterns = ["CARD SETTLEMENT", "STRIPE"]   # only these bank lines are in scope
 

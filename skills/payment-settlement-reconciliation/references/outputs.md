@@ -19,5 +19,5 @@
 Amounts in JSON exception and bridge records are in minor units (`*_minor`) with a decimal `amount`
 string where shown. Text cells starting with `= + - @` are prefixed with `'` in CSV/XLSX.
 
-To trace a bridge line back to source rows: take its `exception_ids` (or `event_ids`) and look them
+To trace a bridge line back to source rows: take its `exception_ids` and look them
 up in `exceptions.json` -> `record_ids` -> `events.csv` (file and row).

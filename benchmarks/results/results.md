@@ -27,8 +27,8 @@ Measured by `benchmarks/run_benchmarks.py` on synthetic data (seed 2026). These 
 
 | Orders | Internal rows | Provider rows | Bank rows | Reconcile (s) | Reports incl. XLSX/HTML (s) | Peak RSS (MB) | Valid |
 |---|---|---|---|---|---|---|---|
-| 1,000 | 1,000 | 1,024 | 24 | 0.123 | 0.482 | 57.0 | True |
-| 10,000 | 10,000 | 10,024 | 24 | 1.233 | 4.248 | 249.0 | True |
-| 50,000 | 50,000 | 50,024 | 24 | 7.134 | 23.529 | 983.2 | True |
+| 1,000 | 1,000 | 1,024 | 24 | 0.176 | 0.497 | 57.3 | True |
+| 10,000 | 10,000 | 10,024 | 24 | 1.745 | 4.751 | 253.9 | True |
+| 50,000 | 50,000 | 50,024 | 24 | 10.035 | 24.163 | 908.2 | True |
 
 Reproduce with `python benchmarks/run_benchmarks.py`. Timings vary between machines and runs.

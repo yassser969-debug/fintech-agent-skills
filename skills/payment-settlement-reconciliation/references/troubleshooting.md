@@ -8,7 +8,7 @@
 | Exit 3, `sheet` | Workbook has several sheets | Ask which sheet; set `sheet` |
 | Exit 3, `fee_sign` | Positive fees, no net column to decide | Ask whether fees are deductions; set `fee_sign` |
 | Exit 1, "not valid UTF-8" | Legacy encoding (e.g. Windows-1256) | Ask the user to re-export as CSV UTF-8 or XLSX |
-| Exit 1, "Missing required column" | Header not recognised | Map it under `[sources.<source>.columns]` |
+| Exit 1, "Required columns not found" | Header not recognised | Map it under `[sources.<source>.columns]` |
 | Exit 1, unknown key | Typo in config | Fix the key name (see `assets/settletrail.toml`) |
 | Exit 2 | Invariant failed | Report INVALID; ask the user to open an issue with synthetic data reproducing it |
 | Many `ambiguous_match` | No shared references, many equal amounts | Ask for exports with transaction/payout references |

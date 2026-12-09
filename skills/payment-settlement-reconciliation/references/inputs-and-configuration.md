@@ -22,6 +22,13 @@ Recognised provider types include sale/charge/payment, refund, chargeback/disput
 reversal, fee, adjustment, reserve hold/release, payout, payout failure. Authorisations, pending and
 void rows are excluded as non-settling. Map other labels in config.
 
+The internal **recorded fee** is a magnitude: a cost on sales and chargebacks, a fee returned on
+refunds. Leave it empty on refund rows if the provider charges a fee for refunds.
+
+Rows with more cells than the header are excluded (`ragged_row`). If more than `max_error_row_share`
+(default 20%) of a source's rows are rejected, the run is INVALID (exit 2); if all are, it stops with
+exit 1. Report this to the user rather than lowering the threshold yourself.
+
 ## Clarifications (exit code 3)
 `clarification.json` contains `source`, `field`, `question` and `options`. Record the user's answer:
 
