@@ -1,0 +1,7 @@
+# Optional metadata read by OpenAI Codex / ChatGPT (see https://learn.chatgpt.com/docs/build-skills).
+interface:
+  display_name: "Payment settlement reconciliation"
+  short_description: "Explain differences between sales, PSP settlements and bank deposits with evidence"
+  default_prompt: "Reconcile my sales export, payment provider settlement report and bank statement, and explain the differences."
+policy:
+  allow_implicit_invocation: true

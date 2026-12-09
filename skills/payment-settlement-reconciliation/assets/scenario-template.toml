@@ -1,0 +1,14 @@
+# HYPOTHETICAL scenario. Results are labelled as such and never change the baseline.
+name = "Exclude a suspected duplicate and allow a longer settlement lag"
+description = "Analyst assumption: row INT-000042 is a duplicate export line; provider settles in up to 5 days."
+
+# Record IDs as reported by the engine (prefix INT/PSP/BNK + file row number).
+exclude_records = ["INT-000042"]
+
+# Any [run] setting from settletrail.toml can be overridden.
+[run]
+settlement_lag_days = 5
+
+# Additional files, e.g. a late settlement report (paths relative to this file).
+# [extra_files]
+# provider = ["late-settlement.csv"]

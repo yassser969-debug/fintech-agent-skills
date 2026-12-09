@@ -1,0 +1,4 @@
+record_id,transaction_id,order_id,original_ref,type,gross,fee,net,currency,date,settlement_date,batch,payout_id
+BT-1,TX-1001,ORD-1001,,sale,250.00,-7.25,242.75,SAR,2026-03-01,2026-03-03,B-0301,
+BT-2,RF-1001,ORD-1001,TX-1001,refund,-50.00,0.00,-50.00,SAR,2026-03-04,2026-03-06,B-0304,
+BT-3,,,,payout,-242.75,,-242.75,SAR,2026-03-03,2026-03-03,B-0301,PO-0303

@@ -1,0 +1,47 @@
+# SettleTrail configuration template. Every key is optional; remove what you do not need.
+# Unknown keys are rejected so that typos cannot silently change a result.
+
+[run]
+# as_of = "2026-03-31"          # reconciliation date; default = latest date in the files
+settlement_lag_days = 3          # internal sales newer than this may not be settled yet (timing)
+payout_lag_days = 3              # payouts newer than this may still be in transit to the bank
+match_window_days = 3            # date window for amount-based candidates (never confirmed)
+rounding_tolerance_minor = 0     # 0 = no tolerance; differences are never rounded away
+max_file_mb = 50
+max_rows = 500000
+max_candidates = 20
+# bank_include_patterns = ["CARD SETTLEMENT", "STRIPE"]   # only these bank lines are in scope
+
+# [currencies]
+# XAU = 2                        # add or override ISO 4217 minor units
+
+# [balances.SAR]                 # optional provider balance check
+# opening = "1000.00"
+# closing = "1250.00"
+
+[review]
+materiality_minor = 10000        # 100.00 in a 2-decimal currency
+weight_impact = 3
+weight_status = 2
+weight_age = 1
+age_threshold_days = 7
+# materiality_by_currency = { KWD = 30000, JPY = 10000 }
+
+# Per-source settings answer the engine's clarification questions.
+[sources.internal]
+# delimiter = ";"
+# decimal_separator = "."        # "." or ","  (auto by default)
+# date_format = "%d/%m/%Y"
+# sign_convention = "absolute"   # auto | signed | absolute
+# currency = "SAR"               # when the file has no currency column
+# [sources.internal.columns]     # canonical field = your header
+# order_ref = "Invoice No"
+# [sources.internal.event_types] # your label = canonical type
+# "Sale - online" = "sale"
+
+[sources.provider]
+# sheet = "Settlement"           # required when the workbook has several sheets
+# fee_sign = "positive_deduction" # auto | signed | positive_deduction
+
+[sources.bank]
+# currency = "SAR"
