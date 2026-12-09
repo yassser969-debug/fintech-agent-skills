@@ -1,0 +1,386 @@
+{
+  "date": "2026-12-09",
+  "hardware": {
+    "python": "3.13.9",
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu_count": 8,
+    "cpu": "Apple M3",
+    "memory_gb": 8.0,
+    "settletrail": "0.1.0",
+    "openpyxl": "3.1.5"
+  },
+  "seed": 2026,
+  "accuracy": [
+    {
+      "profile": "basic",
+      "orders": null,
+      "rows": {
+        "internal": 69,
+        "provider": 92,
+        "bank": 24
+      },
+      "valid": true,
+      "reconcile_seconds": 0.019,
+      "reports_seconds": 0.155,
+      "peak_rss_mb": 34.9,
+      "matches": 85,
+      "exceptions": 14,
+      "unresolved_exceptions": 10,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 63,
+          "confirmed": 62,
+          "supported": 1,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 0.984127,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 22,
+          "confirmed": 22,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 14,
+          "detected": 14,
+          "status_matches": 14,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "advanced",
+      "orders": null,
+      "rows": {
+        "internal": 82,
+        "provider": 136,
+        "bank": 46
+      },
+      "valid": true,
+      "reconcile_seconds": 0.023,
+      "reports_seconds": 0.143,
+      "peak_rss_mb": 35.6,
+      "matches": 126,
+      "exceptions": 9,
+      "unresolved_exceptions": 4,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 82,
+          "confirmed": 82,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 47,
+          "confirmed": 47,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 8,
+          "detected": 8,
+          "status_matches": 8,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "precision",
+      "orders": null,
+      "rows": {
+        "internal": 42,
+        "provider": 82,
+        "bank": 40
+      },
+      "valid": true,
+      "reconcile_seconds": 0.016,
+      "reports_seconds": 0.123,
+      "peak_rss_mb": 34.7,
+      "matches": 80,
+      "exceptions": 2,
+      "unresolved_exceptions": 2,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 40,
+          "confirmed": 40,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 40,
+          "confirmed": 40,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 2,
+          "detected": 2,
+          "status_matches": 2,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "arabic",
+      "orders": null,
+      "rows": {
+        "internal": 42,
+        "provider": 65,
+        "bank": 24
+      },
+      "valid": true,
+      "reconcile_seconds": 0.028,
+      "reports_seconds": 0.048,
+      "peak_rss_mb": 32.5,
+      "matches": 65,
+      "exceptions": 2,
+      "unresolved_exceptions": 1,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 41,
+          "confirmed": 41,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 24,
+          "confirmed": 24,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 2,
+          "detected": 2,
+          "status_matches": 2,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "adversarial",
+      "orders": null,
+      "rows": {
+        "internal": 49,
+        "provider": 70,
+        "bank": 25
+      },
+      "valid": true,
+      "reconcile_seconds": 0.016,
+      "reports_seconds": 0.123,
+      "peak_rss_mb": 34.4,
+      "matches": 64,
+      "exceptions": 12,
+      "unresolved_exceptions": 12,
+      "evaluation": {
+        "data_quality": {
+          "expected": 2,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 40,
+          "confirmed": 40,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 24,
+          "confirmed": 24,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 12,
+          "detected": 12,
+          "status_matches": 12,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    }
+  ],
+  "performance": [
+    {
+      "profile": "large",
+      "orders": 1000,
+      "rows": {
+        "internal": 1000,
+        "provider": 1024,
+        "bank": 24
+      },
+      "valid": true,
+      "reconcile_seconds": 0.123,
+      "reports_seconds": 0.482,
+      "peak_rss_mb": 57.0,
+      "matches": 1024,
+      "exceptions": 0,
+      "unresolved_exceptions": 0,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 1000,
+          "confirmed": 1000,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 24,
+          "confirmed": 24,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 0,
+          "detected": 0,
+          "status_matches": 0,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "large",
+      "orders": 10000,
+      "rows": {
+        "internal": 10000,
+        "provider": 10024,
+        "bank": 24
+      },
+      "valid": true,
+      "reconcile_seconds": 1.233,
+      "reports_seconds": 4.248,
+      "peak_rss_mb": 249.0,
+      "matches": 10024,
+      "exceptions": 0,
+      "unresolved_exceptions": 0,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 10000,
+          "confirmed": 10000,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 24,
+          "confirmed": 24,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 0,
+          "detected": 0,
+          "status_matches": 0,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    },
+    {
+      "profile": "large",
+      "orders": 50000,
+      "rows": {
+        "internal": 50000,
+        "provider": 50024,
+        "bank": 24
+      },
+      "valid": true,
+      "reconcile_seconds": 7.134,
+      "reports_seconds": 23.529,
+      "peak_rss_mb": 983.2,
+      "matches": 50024,
+      "exceptions": 0,
+      "unresolved_exceptions": 0,
+      "evaluation": {
+        "data_quality": {
+          "expected": 0,
+          "missed": []
+        },
+        "transaction_pairs": {
+          "true": 50000,
+          "confirmed": 50000,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "payout_links": {
+          "true": 24,
+          "confirmed": 24,
+          "supported": 0,
+          "false_confirmations": 0,
+          "confirmed_precision": 1.0,
+          "recall_confirmed_or_supported": 1.0
+        },
+        "injected_scenarios": {
+          "total": 0,
+          "detected": 0,
+          "status_matches": 0,
+          "missed": [],
+          "status_mismatch": []
+        }
+      }
+    }
+  ]
+}
