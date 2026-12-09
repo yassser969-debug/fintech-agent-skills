@@ -1,0 +1,389 @@
+{
+  "schema": "settletrail.ground_truth/1",
+  "profile": "adversarial",
+  "description": "Equal amounts, conflicting references, duplicates and spreadsheet-formula text",
+  "seed": 7,
+  "as_of": "2026-03-28",
+  "files": {
+    "internal": "internal.csv",
+    "bank": "bank.csv",
+    "provider": "provider.csv"
+  },
+  "counts": {
+    "internal": 49,
+    "provider": 70,
+    "bank": 25
+  },
+  "true_pairs": [
+    [
+      "INT-000002",
+      "PSP-000002"
+    ],
+    [
+      "INT-000003",
+      "PSP-000003"
+    ],
+    [
+      "INT-000004",
+      "PSP-000004"
+    ],
+    [
+      "INT-000005",
+      "PSP-000005"
+    ],
+    [
+      "INT-000006",
+      "PSP-000006"
+    ],
+    [
+      "INT-000007",
+      "PSP-000007"
+    ],
+    [
+      "INT-000008",
+      "PSP-000009"
+    ],
+    [
+      "INT-000009",
+      "PSP-000010"
+    ],
+    [
+      "INT-000010",
+      "PSP-000012"
+    ],
+    [
+      "INT-000011",
+      "PSP-000013"
+    ],
+    [
+      "INT-000015",
+      "PSP-000018"
+    ],
+    [
+      "INT-000016",
+      "PSP-000019"
+    ],
+    [
+      "INT-000017",
+      "PSP-000021"
+    ],
+    [
+      "INT-000018",
+      "PSP-000022"
+    ],
+    [
+      "INT-000021",
+      "PSP-000025"
+    ],
+    [
+      "INT-000022",
+      "PSP-000026"
+    ],
+    [
+      "INT-000025",
+      "PSP-000028"
+    ],
+    [
+      "INT-000026",
+      "PSP-000029"
+    ],
+    [
+      "INT-000029",
+      "PSP-000033"
+    ],
+    [
+      "INT-000030",
+      "PSP-000034"
+    ],
+    [
+      "INT-000031",
+      "PSP-000036"
+    ],
+    [
+      "INT-000032",
+      "PSP-000037"
+    ],
+    [
+      "INT-000033",
+      "PSP-000039"
+    ],
+    [
+      "INT-000034",
+      "PSP-000040"
+    ],
+    [
+      "INT-000035",
+      "PSP-000042"
+    ],
+    [
+      "INT-000036",
+      "PSP-000043"
+    ],
+    [
+      "INT-000037",
+      "PSP-000045"
+    ],
+    [
+      "INT-000038",
+      "PSP-000046"
+    ],
+    [
+      "INT-000039",
+      "PSP-000048"
+    ],
+    [
+      "INT-000040",
+      "PSP-000049"
+    ],
+    [
+      "INT-000041",
+      "PSP-000051"
+    ],
+    [
+      "INT-000042",
+      "PSP-000052"
+    ],
+    [
+      "INT-000043",
+      "PSP-000054"
+    ],
+    [
+      "INT-000044",
+      "PSP-000056"
+    ],
+    [
+      "INT-000045",
+      "PSP-000058"
+    ],
+    [
+      "INT-000046",
+      "PSP-000060"
+    ],
+    [
+      "INT-000047",
+      "PSP-000062"
+    ],
+    [
+      "INT-000048",
+      "PSP-000064"
+    ],
+    [
+      "INT-000049",
+      "PSP-000066"
+    ],
+    [
+      "INT-000050",
+      "PSP-000068"
+    ]
+  ],
+  "true_payout_links": [
+    [
+      "PSP-000008",
+      "BNK-000002"
+    ],
+    [
+      "PSP-000011",
+      "BNK-000003"
+    ],
+    [
+      "PSP-000017",
+      "BNK-000004"
+    ],
+    [
+      "PSP-000020",
+      "BNK-000005"
+    ],
+    [
+      "PSP-000024",
+      "BNK-000006"
+    ],
+    [
+      "PSP-000027",
+      "BNK-000007"
+    ],
+    [
+      "PSP-000032",
+      "BNK-000009"
+    ],
+    [
+      "PSP-000035",
+      "BNK-000010"
+    ],
+    [
+      "PSP-000038",
+      "BNK-000011"
+    ],
+    [
+      "PSP-000041",
+      "BNK-000012"
+    ],
+    [
+      "PSP-000044",
+      "BNK-000013"
+    ],
+    [
+      "PSP-000047",
+      "BNK-000014"
+    ],
+    [
+      "PSP-000050",
+      "BNK-000015"
+    ],
+    [
+      "PSP-000053",
+      "BNK-000016"
+    ],
+    [
+      "PSP-000055",
+      "BNK-000017"
+    ],
+    [
+      "PSP-000057",
+      "BNK-000018"
+    ],
+    [
+      "PSP-000059",
+      "BNK-000019"
+    ],
+    [
+      "PSP-000061",
+      "BNK-000020"
+    ],
+    [
+      "PSP-000063",
+      "BNK-000021"
+    ],
+    [
+      "PSP-000065",
+      "BNK-000022"
+    ],
+    [
+      "PSP-000067",
+      "BNK-000023"
+    ],
+    [
+      "PSP-000069",
+      "BNK-000024"
+    ],
+    [
+      "PSP-000070",
+      "BNK-000025"
+    ],
+    [
+      "PSP-000071",
+      "BNK-000026"
+    ]
+  ],
+  "expected": [
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "INT-000012"
+      ],
+      "note": ""
+    },
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "INT-000013"
+      ],
+      "note": ""
+    },
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "INT-000014"
+      ],
+      "note": ""
+    },
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "PSP-000014"
+      ],
+      "note": ""
+    },
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "PSP-000015"
+      ],
+      "note": ""
+    },
+    {
+      "category": "ambiguous_match",
+      "status": "ambiguous",
+      "records": [
+        "PSP-000016"
+      ],
+      "note": ""
+    },
+    {
+      "category": "amount_mismatch",
+      "status": "unexplained",
+      "records": [
+        "INT-000027",
+        "PSP-000030"
+      ],
+      "note": "+5.00, offsets the next item"
+    },
+    {
+      "category": "conflicting_records",
+      "status": "ambiguous",
+      "records": [
+        "INT-000019"
+      ],
+      "note": ""
+    },
+    {
+      "category": "conflicting_records",
+      "status": "ambiguous",
+      "records": [
+        "INT-000020"
+      ],
+      "note": ""
+    },
+    {
+      "category": "missing_internal_record",
+      "status": "supported_unconfirmed",
+      "records": [
+        "PSP-000023"
+      ],
+      "note": ""
+    },
+    {
+      "category": "partial_settlement",
+      "status": "supported_unconfirmed",
+      "records": [
+        "INT-000028",
+        "PSP-000031"
+      ],
+      "note": "-5.00, offsets the previous item"
+    },
+    {
+      "category": "unmatched_bank_line",
+      "status": "unexplained",
+      "records": [
+        "BNK-000008"
+      ],
+      "note": "formula text must be neutralised in outputs"
+    }
+  ],
+  "expected_data_quality": [
+    {
+      "source": "internal",
+      "row": 23,
+      "code": "unparseable_amount"
+    },
+    {
+      "source": "internal",
+      "row": 24,
+      "code": "invalid_currency"
+    }
+  ]
+}

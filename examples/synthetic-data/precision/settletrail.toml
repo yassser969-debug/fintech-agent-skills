@@ -1,0 +1,18 @@
+# Synthetic dataset 'precision' (seed 7). All data is fictitious.
+[run]
+as_of = "2026-03-28"
+settlement_lag_days = 3
+payout_lag_days = 3
+match_window_days = 3
+
+[sources.internal]
+decimal_separator = "."
+
+[sources.provider]
+decimal_separator = "."
+
+[sources.bank]
+decimal_separator = "."
+
+[review]
+materiality_minor = 10000
