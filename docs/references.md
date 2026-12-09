@@ -1,0 +1,22 @@
+# References
+
+All sources accessed on 2026-12-09 unless stated otherwise. "Applicability" says how SettleTrail uses
+the source; "Limitations" notes what was not verified.
+
+| Source | Organisation | URL | Relevant content | Applicability | Limitations |
+|---|---|---|---|---|---|
+| Payout reconciliation report | Stripe | https://docs.stripe.com/reports/payout-reconciliation | Itemised report per automatic payout: `automatic_payout_id`, `reporting_category`, `gross`, `fee`, `net`, `available_on`; failed payouts section with `retried_payout_id` | Event model (payout layer, failures); header aliases | Sign conventions of gross/fee/net not stated on the page read; manual and instant payouts are not itemised |
+| Payout reporting options | Stripe | https://support.stripe.com/questions/payout-reporting-options | Which reports correlate transactions with payouts | Design of the batch layer | Support article, may change |
+| Find what transactions were included in a payout | Stripe | https://support.stripe.com/questions/find-what-transactions-were-included-in-or-impacted-a-payout-amount | Balance transactions linked to payouts | Batch layer | - |
+| Reporting categories | Stripe | https://docs.stripe.com/reports/reporting-categories | Mapping of balance transaction types to categories (charge, refund, payout_reversal, fee, risk_reserved_funds, ...) | Default type labels | The full category list was not returned in the read |
+| Settlement details report | Adyen | https://docs.adyen.com/reporting/settlement-reconciliation/transaction-level/settlement-details-report/ | `Type` values (Settled, Refunded, Chargeback, ChargebackReversed, RefundedReversed, Fee, MerchantPayout, ReserveAdjustment, ...), `Batch Number`, gross/net debit/credit, commission | Event definitions, batch layer | Debit/credit column layout needs a mapping; no Adyen adapter in 0.1.0 |
+| Payout reconciliation (platforms) | Adyen | https://docs.adyen.com/platforms/payout-reconciliation | Payout reconciliation for platforms | Background | Platform-specific |
+| Settlement introduction / file format | Moyasar | https://docs.moyasar.com/guides/settlements/settlement-introduction | Settlement schedule (twice weekly, may vary by agreement); UTF-8 CSV settlement files with line types such as pay, refund, void, fee, chargeback | Saudi context; timing defaults are configurable | Full column reference not verified |
+| Payout report | Tap Payments | https://developers.tap.company/docs/payout-report | Payout ID per bank transfer; breakdown of charges, refunds, disputes; summary with total payout and fees | Payout layer design | Field-level specification not verified |
+| ISO 4217 currency codes | ISO / SIX (maintenance agency) | https://www.iso.org/iso-4217-currency-codes.html ; https://www.six-group.com/en/products-services/financial-information/data-standards.html | Currency codes and minor units ("List One") | `ISO_4217_MINOR_UNITS` in `money.py` | Table in code covers common currencies; others via configuration |
+| Agent Skills specification | agentskills.io | https://agentskills.io/specification | SKILL.md frontmatter (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`), naming rules, progressive disclosure, `skills-ref validate` | Skill structure and validation | - |
+| Skills | Anthropic (Claude Code docs) | https://code.claude.com/docs/en/skills | Skill locations (`~/.claude/skills`, `.claude/skills`), invocation | Installation instructions | Compatibility not verified by an automated run |
+| Build skills | OpenAI (ChatGPT/Codex docs) | https://learn.chatgpt.com/docs/build-skills (redirect target of https://developers.openai.com/codex/skills/) | Codex scans `.agents/skills` up to the repo root and `$HOME/.agents/skills`; requires `name` and `description`; optional `agents/openai.yaml`; builds on agentskills.io | Installation instructions; `agents/openai.yaml` | Compatibility not verified by an automated run |
+| CSV Injection | OWASP | https://owasp.org/www-community/attacks/CSV_Injection | Prefixing cells beginning with `=`, `+`, `-`, `@`, tab, CR | `reports.safe_text` | Prefixing changes how values display |
+| openpyxl documentation | openpyxl | https://openpyxl.readthedocs.io/ | `read_only` and `data_only` loading | Safe XLSX reading | - |
+| skills-ref | agentskills | https://github.com/agentskills/agentskills | Reference validator (`agentskills validate`) | Skill validation in tests and CI | Version 0.1.1 used |
