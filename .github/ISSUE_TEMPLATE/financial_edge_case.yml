@@ -1,0 +1,22 @@
+name: Financial edge case
+description: A settlement situation SettleTrail classifies incorrectly or does not cover
+labels: [financial-edge-case]
+body:
+  - type: markdown
+    attributes:
+      value: "Describe the case with fictitious rows. Never paste real customer, card or bank data."
+  - type: textarea
+    id: scenario
+    attributes: {label: Scenario, description: "What happened economically (e.g. partial capture, then refund, then chargeback reversal)."}
+    validations: {required: true}
+  - type: textarea
+    id: rows
+    attributes: {label: Synthetic rows (internal / provider / bank), render: text}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: Expected classification and evidence status, description: Which category, which status, and why that status is justified.}
+    validations: {required: true}
+  - type: textarea
+    id: sources
+    attributes: {label: Supporting documentation, description: Public provider documentation or methodology references.}

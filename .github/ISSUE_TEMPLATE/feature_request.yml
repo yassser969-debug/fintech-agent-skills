@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Financial or operational problem, description: What task is hard today?}
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes: {label: Proposed behaviour}
+  - type: textarea
+    id: evidence
+    attributes: {label: How would results stay evidence-backed?}

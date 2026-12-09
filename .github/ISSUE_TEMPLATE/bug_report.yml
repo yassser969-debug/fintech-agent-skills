@@ -1,0 +1,21 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic data only. Never attach real financial records."
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: Include the command and the exit code.}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What did you expect}
+    validations: {required: true}
+  - type: textarea
+    id: repro
+    attributes: {label: Synthetic files or rows that reproduce it, render: text}
+  - type: input
+    id: version
+    attributes: {label: Version, description: Output of `settletrail --version` and Python version}

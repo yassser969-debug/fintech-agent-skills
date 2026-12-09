@@ -1,0 +1,17 @@
+name: Provider adapter request
+description: Request support for a payment provider's export format
+labels: [provider-adapter]
+body:
+  - type: input
+    id: provider
+    attributes: {label: Provider and report name}
+    validations: {required: true}
+  - type: input
+    id: docs
+    attributes: {label: Link to public documentation of the report columns}
+  - type: textarea
+    id: sample
+    attributes: {label: Synthetic sample with the provider's column headers, render: text}
+  - type: textarea
+    id: conventions
+    attributes: {label: Known sign, fee and batch conventions}
